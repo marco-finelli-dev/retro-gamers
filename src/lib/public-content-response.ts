@@ -1,4 +1,4 @@
-/** Only for the audited, identity-independent search index and sitemap.
+/** Only for the audited, identity-independent search index, sitemap and RSS feeds.
  * Do not use for SSR HTML, preview, votes or other personalized responses.
  * Browsers revalidate; shared caches get a short TTL, without stale extensions.
  */

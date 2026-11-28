@@ -1,3 +1,4 @@
+import { getLegacyRssDestination } from './lib/rss-redirects';
 import { defineMiddleware } from 'astro:middleware';
 import { getRouteLanguage } from './lib/preferred-language';
 
@@ -77,6 +78,7 @@ function permanentRedirect(url: URL, destination: string) {
 }
 
 function isPageRequest(request: Request, pathname: string) {
+  if (/^\/(en\/)?rss\.xml$/.test(pathname)) return false;
   if (request.method !== 'GET' && request.method !== 'HEAD') return false;
   if (pathname.startsWith('/api/') || pathname.startsWith('/_')) return false;
 
@@ -86,6 +88,9 @@ function isPageRequest(request: Request, pathname: string) {
 export const onRequest = defineMiddleware(async (context, next) => {
   const { request, url } = context;
   const pathname = url.pathname;
+
+  const rssDestination = getLegacyRssDestination(url);
+  if (rssDestination) return permanentRedirect(url, rssDestination);
 
   if (legacyArticleRedirects[pathname]) {
     return permanentRedirect(url, legacyArticleRedirects[pathname]);
@@ -120,8 +125,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   if (
-    pathname === '/feed/' ||
-    pathname === '/comments/feed/' ||
     pathname === '/sample-page/'
   ) {
     return permanentRedirect(url, '/');

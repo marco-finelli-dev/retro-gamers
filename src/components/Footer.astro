@@ -90,6 +90,13 @@ const ui = isEnglish
           <a href={ui.links.collaborations.href}>{ui.links.collaborations.label}</a>
           <a href={ui.links.howWeWork.href}>{ui.links.howWeWork.label}</a>
           <a href={ui.links.contact.href}>{ui.links.contact.label}</a>
+          <a class="site-footer__rss" href={isEnglish ? '/en/rss.xml' : '/rss.xml'}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+              <circle cx="5" cy="19" r="1" fill="currentColor" />
+              <path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" />
+            </svg>
+            {isEnglish ? 'RSS Feed' : 'Feed RSS'}
+          </a>
         </nav>
         <nav class="site-footer__legal" aria-label={ui.legal}>
           <h2>{ui.legal}</h2>
