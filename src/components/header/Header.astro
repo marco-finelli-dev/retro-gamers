@@ -470,9 +470,23 @@ const initialAccountState = !initialSession?.error && initialProfile && initialU
       ? `${safeCount} ${safeCount === 1 ? 'new notification' : 'new notifications'}`
       : `${safeCount} ${safeCount === 1 ? 'nuova notifica' : 'nuove notifiche'}`;
     document.querySelectorAll('[data-sidebar-notifications]').forEach((link) => {
-      link.hidden = safeCount <= 0;
+      const persistent = link.hasAttribute('data-sidebar-notifications-persistent');
+      link.hidden = persistent ? !isAccountLoggedIn : safeCount <= 0;
+      if (persistent) {
+        const baseLabel = isEnglish ? 'Notifications' : 'Notifiche';
+        link.setAttribute('aria-label', safeCount > 0 ? `${baseLabel}: ${notificationLabel}` : baseLabel);
+        const counter = link.querySelector('[data-sidebar-notifications-count]');
+        if (counter) {
+          counter.hidden = safeCount <= 0;
+          if (safeCount !== previousSidebarUnread) counter.textContent = safeCount > 0 ? label : '';
+        }
+        const announcement = link.querySelector('[data-sidebar-notifications-announcement]');
+        if (announcement && safeCount !== previousSidebarUnread) {
+          announcement.textContent = safeCount > 0 ? notificationLabel : '';
+        }
+      }
       if (safeCount === previousSidebarUnread) return;
-      link.setAttribute('aria-label', notificationLabel);
+      if (!persistent) link.setAttribute('aria-label', notificationLabel);
       const text = link.querySelector('[data-sidebar-notifications-label]');
       if (text) {
         text.replaceChildren();

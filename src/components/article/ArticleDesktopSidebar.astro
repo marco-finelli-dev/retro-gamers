@@ -34,6 +34,9 @@ const editorialSession = isAuthenticated ? await getEditorialSessionForUserSessi
 const hasEditorialAccess = editorialSession?.isEditorialActive === true;
 const isStaff = isAuthenticated && profile?.status === 'active' && (profile?.role === 'moderator' || profile?.role === 'admin');
 const isAdmin = isAuthenticated && profile?.status === 'active' && profile?.role === 'admin';
+const AccountControl = isAuthenticated ? 'div' : 'button';
+const AccountMedia = isAuthenticated ? 'button' : 'span';
+const AccountName = isAuthenticated ? 'a' : 'span';
 const accountHref = isEnglish ? '/en/account/' : '/account/';
 const accountLoginHref = isEnglish ? '/en/account/login/' : '/account/login/';
 const editorialHref = isEnglish ? '/en/account/editor/' : '/account/editor/';
@@ -91,33 +94,41 @@ const themeOptions = [
 
   <div class="article-desktop-sidebar__utilities">
     <div class="article-desktop-sidebar__account-wrap" data-article-sidebar-account>
-      <button
+      <AccountControl
         class="article-desktop-sidebar__account"
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded="false"
-        aria-controls="article-sidebar-account-menu"
-        data-article-sidebar-account-toggle
+        type={isAuthenticated ? undefined : 'button'}
+        aria-haspopup={isAuthenticated ? undefined : 'menu'}
+        aria-expanded={isAuthenticated ? undefined : 'false'}
+        aria-controls={isAuthenticated ? undefined : 'article-sidebar-account-menu'}
+        data-article-sidebar-account-toggle={!isAuthenticated || undefined}
       >
-        <span class="article-desktop-sidebar__account-media" aria-hidden="true">
+        <AccountMedia class="article-desktop-sidebar__account-media"
+          type={isAuthenticated ? 'button' : undefined}
+          aria-hidden={isAuthenticated ? undefined : 'true'}
+          aria-label={isAuthenticated ? (isEnglish ? 'Account menu — Sign out' : 'Menu account — Esci') : undefined}
+          title={isAuthenticated ? (isEnglish ? 'Account menu' : 'Menu account') : undefined}
+          aria-haspopup={isAuthenticated ? 'menu' : undefined}
+          aria-expanded={isAuthenticated ? 'false' : undefined}
+          aria-controls={isAuthenticated ? 'article-sidebar-account-menu' : undefined}
+          data-article-sidebar-account-toggle={isAuthenticated || undefined}
+        >
           {accountAvatar ? (
             <img src={accountAvatar} alt="" width="40" height="40" loading="lazy" decoding="async" />
           ) : isAuthenticated ? (
-            <span>{accountInitial}</span>
+            <span aria-hidden="true">{accountInitial}</span>
           ) : (
             <span class="article-desktop-sidebar__account-icon"></span>
           )}
-        </span>
-        <span class="article-desktop-sidebar__account-name">{accountName}</span>
-        <svg class="article-desktop-sidebar__chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
+        </AccountMedia>
+        <AccountName class="article-desktop-sidebar__account-name" href={isAuthenticated ? accountHref : undefined}>
+          {isAuthenticated ? <><span>Account</span><small title={accountName}>{accountName}</small></> : accountName}
+        </AccountName>
+        {!isAuthenticated && <svg class="article-desktop-sidebar__chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>}
+      </AccountControl>
       <div id="article-sidebar-account-menu" class="article-desktop-sidebar__account-menu" role="menu" hidden>
         {isAuthenticated ? (
           <>
-            <a href={accountHref} role="menuitem">{isEnglish ? 'My account' : 'Il mio account'}</a>
-            {hasEditorialAccess && <a href={editorialHref} role="menuitem">{isEnglish ? 'Editorial area' : 'Area redazione'}</a>}
             {isStaff && !isAdmin && <a href={moderationHref} role="menuitem">{isEnglish ? 'Moderation' : 'Moderazione'}</a>}
-            {isAdmin && <a href={adminHref} role="menuitem">{isEnglish ? 'Administration area' : 'Area amministrazione'}</a>}
             <button type="button" role="menuitem" data-article-sidebar-logout>{isEnglish ? 'Sign out' : 'Esci'}</button>
           </>
         ) : (
@@ -125,6 +136,27 @@ const themeOptions = [
         )}
       </div>
     </div>
+    {isAuthenticated && <div class="article-desktop-sidebar__personal-links">
+      <a class="sidebar-notifications__link" data-sidebar-notifications
+        data-sidebar-notifications-persistent
+        aria-label={isEnglish ? 'Notifications' : 'Notifiche'}
+        href={isEnglish ? '/en/account/messages/' : '/account/messages/'}>
+        <span class="sidebar-notifications__bell" aria-hidden="true"></span>
+        <span>{isEnglish ? 'Notifications' : 'Notifiche'}</span>
+        <span class="article-desktop-sidebar__unread" aria-live="polite" aria-atomic="true">
+          <strong aria-hidden="true" data-sidebar-notifications-count hidden></strong>
+          <span class="sr-only" data-sidebar-notifications-announcement></span>
+        </span>
+      </a>
+      {hasEditorialAccess && <a class="article-desktop-sidebar__editorial" href={editorialHref}>
+        <span class="article-desktop-sidebar__editorial-icon" aria-hidden="true"></span>
+        <span>{isEnglish ? 'Editorial area' : 'Redazione'}</span>
+      </a>}
+      {isAdmin && <a class="article-desktop-sidebar__admin" href={adminHref}>
+        <span class="article-desktop-sidebar__admin-icon" aria-hidden="true"></span>
+        <span>{isEnglish ? 'Administration' : 'Amministrazione'}</span>
+      </a>}
+    </div>}
   </div>
 
   <nav class="article-desktop-sidebar__nav">
@@ -139,13 +171,6 @@ const themeOptions = [
   </nav>
 
   <div class="article-desktop-sidebar__bottom">
-    <div class="sidebar-notifications" aria-live="polite" aria-atomic="true">
-      <a class="sidebar-notifications__link" data-sidebar-notifications
-        href={isEnglish ? '/en/account/messages/' : '/account/messages/'} hidden>
-        <span class="sidebar-notifications__bell" aria-hidden="true"></span>
-        <span data-sidebar-notifications-label></span>
-      </a>
-    </div>
     <form class="article-desktop-sidebar__search" role="search" data-article-sidebar-search>
       <label class="article-desktop-sidebar__search-field">
         <span class="article-desktop-sidebar__search-icon" aria-hidden="true"></span>

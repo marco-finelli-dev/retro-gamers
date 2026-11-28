@@ -56,9 +56,9 @@
     height: 100vh;
     height: 100dvh;
     min-height: 0;
-    padding: 24px 20px 20px;
+    padding: 16px 20px;
     flex-direction: column;
-    gap: var(--rg-space-4);
+    gap: 12px;
     overflow: hidden;
     scrollbar-width: thin;
     scrollbar-color: var(--article-nav-scrollbar-thumb) transparent;
@@ -69,7 +69,7 @@
 
   .article-desktop-sidebar__brand {
     display: block;
-    margin-bottom: var(--rg-space-3);
+    margin-bottom: 4px;
     color: inherit;
   }
 
@@ -93,6 +93,7 @@
 
   .article-desktop-sidebar__utilities {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .article-desktop-sidebar__account-wrap {
@@ -125,6 +126,85 @@
   .article-desktop-sidebar__account:hover {
     background: color-mix(in srgb, var(--rg-article-sidebar-text) 6%, transparent);
     color: var(--rg-article-sidebar-text);
+  }
+
+  /* Keep the direct account link separate from the existing account menu. */
+  .article-desktop-sidebar__account-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .article-desktop-sidebar__account-name small {
+    display: block;
+    overflow: hidden;
+    color: var(--rg-article-sidebar-secondary);
+    font-size: 12px;
+    font-weight: var(--rg-weight-regular);
+    text-overflow: ellipsis;
+  }
+
+  .article-desktop-sidebar__account-media[type="button"] {
+    padding: 0;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  div.article-desktop-sidebar__account { cursor: default; }
+  a.article-desktop-sidebar__account-name {
+    flex: 1;
+    min-width: 0;
+    padding-block: 3px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .article-desktop-sidebar__personal-links {
+    display: grid;
+    margin-top: 6px;
+  }
+
+  .article-desktop-sidebar__personal-links > a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 30px;
+    padding: 4px 8px;
+    border-radius: var(--rg-radius-small);
+    color: var(--rg-article-sidebar-secondary);
+    font-size: 13px;
+    line-height: 1.4;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .article-desktop-sidebar__personal-links > a[hidden] { display: none; }
+  .article-desktop-sidebar__unread { margin-left: auto; }
+  .article-desktop-sidebar__personal-links strong { color: var(--rg-article-sidebar-text); }
+
+  .article-desktop-sidebar__editorial-icon,
+  .article-desktop-sidebar__admin-icon {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    background: currentColor;
+    mask: url('/icons/rails/gear.svg') center / contain no-repeat;
+  }
+
+  .article-desktop-sidebar__editorial-icon {
+    mask-image: url('/icons/editorial/pen-svgrepo-com.svg');
+  }
+
+  .article-desktop-sidebar__account-media[type="button"]:hover,
+  .article-desktop-sidebar__personal-links > a:hover {
+    background: color-mix(in srgb, var(--rg-article-sidebar-text) 6%, transparent);
+    color: var(--rg-article-sidebar-text);
+  }
+
+  .article-desktop-sidebar :is(.article-desktop-sidebar__account, .article-desktop-sidebar__account-media[type="button"], a.article-desktop-sidebar__account-name, .article-desktop-sidebar__personal-links > a):focus-visible {
+    outline: 2px solid var(--rg-article-sidebar-secondary);
+    outline-offset: 2px;
   }
 
   .article-desktop-sidebar__account-menu {
@@ -305,11 +385,10 @@
     overflow-x: hidden;
     scrollbar-width: thin;
     scrollbar-color: var(--article-nav-scrollbar-thumb) transparent;
-    gap: var(--rg-space-4);
+    gap: 12px;
   }
 
-  .rg-desktop-layout .article-desktop-sidebar:hover,
-  .rg-desktop-layout .article-desktop-sidebar:focus-within {
+  .rg-desktop-layout .article-desktop-sidebar:has(:focus-visible) {
     --article-nav-scrollbar-thumb: var(--rg-article-sidebar-muted);
   }
 
@@ -343,7 +422,7 @@
   .article-desktop-sidebar__bottom {
     margin-top: auto;
     display: grid;
-    gap: var(--rg-space-4);
+    gap: 8px;
   }
 
   /* When even the fixed zones cannot fit, keep every control reachable. */
@@ -379,8 +458,8 @@
 
   .article-desktop-sidebar__nav :is(a, button) {
     display: flex;
-    min-height: 32px;
-    padding: 5px 2px;
+    min-height: 30px;
+    padding: 4px 2px;
     align-items: center;
     border: 0;
     border-radius: var(--rg-radius-small);
@@ -406,6 +485,18 @@
 
   .article-desktop-sidebar__nav a {
     justify-self: start;
+  }
+
+  /* Fit the complete navigation on common laptop heights before using scroll. */
+  @media (max-height: 760px) {
+    .rg-desktop-layout .article-desktop-sidebar { padding-block: 10px; gap: 7px; }
+    .article-desktop-sidebar__brand { margin-bottom: 0; }
+    .article-desktop-sidebar__personal-links { margin-top: 4px; }
+    .article-desktop-sidebar__personal-links > a { min-height: 28px; }
+    .article-desktop-sidebar__nav { gap: 8px; }
+    .article-desktop-sidebar__group { gap: 3px; }
+    .article-desktop-sidebar__group h2 { margin-bottom: 0; }
+    .article-desktop-sidebar__bottom { gap: 4px; }
   }
 
   .article-desktop-sidebar__search-field {
