@@ -25,6 +25,8 @@ for (const lang of ['it', 'en']) {
         assert.ok(sidebar);
         assert.equal(sidebar.includes('data-sidebar-notifications-persistent'), auth);
         assert.equal(sidebar.includes('class="article-desktop-sidebar__admin"'), role === 'admin');
+        assert.equal(sidebar.includes('data-sidebar-admin'), role === 'admin');
+        assert.equal(sidebar.includes('data-admin-unread'), role === 'admin');
         assert.equal(sidebar.includes('class="article-desktop-sidebar__editorial"'), role === 'editor');
         assert.equal((sidebar.match(/data-sidebar-notifications-persistent/g) || []).length, auth ? 1 : 0);
         assert.equal((sidebar.match(/data-article-sidebar-account-toggle/g) || []).length, 1);
@@ -94,5 +96,56 @@ for (const isEnglish of [false, true]) {
     context.isAccountLoggedIn = false;
     context.update(0);
     assert.equal(link.hidden, true);
+  });
+}
+
+const adminUnreadScript = header.slice(header.indexOf('  let previousAdminUnread ='), header.indexOf('  const stopUnreadPolling ='));
+for (const isEnglish of [false, true]) {
+  test(`admin unread ${isEnglish ? 'EN' : 'IT'}: shared count, reset and role protection`, () => {
+    const desktop = { hidden: true, textContent: '' };
+    const mobile = { hidden: true, textContent: '' };
+    const indicator = { hidden: true };
+    let animations = 0;
+    let updates = 0;
+    let announcementText = '';
+    const announcement = { get textContent() { return announcementText; },
+      set textContent(value) { announcementText = value; updates++; } };
+    const link = { attributes: {}, offsetWidth: 200,
+      classList: { remove() {}, add() { animations++; } },
+      setAttribute(name, value) { this.attributes[name] = value; },
+      querySelector: selector => selector === '[data-sidebar-admin-indicator]' ? indicator : announcement };
+    const context = { isEnglish, isCurrentAdmin: true, root: { classList: { toggle() {} } },
+      matchMedia: () => ({ matches: true }),
+      document: { querySelectorAll: selector => selector === '[data-admin-unread]' ? [desktop, mobile] : [link] } };
+    vm.createContext(context);
+    vm.runInContext(adminUnreadScript + '\nthis.update = setAdminUnreadCount;', context);
+    const base = isEnglish ? 'Administration' : 'Amministrazione';
+    context.update(0);
+    assert.equal(desktop.hidden, true);
+    assert.equal(link.attributes['aria-label'], base);
+    context.update(3);
+    assert.equal(desktop.textContent, '3');
+    assert.equal(mobile.textContent, '3');
+    assert.equal(desktop.hidden, false);
+    assert.equal(indicator.hidden, false);
+    assert.equal(link.attributes['aria-label'], `${base}: ${isEnglish ? '3 new activities' : '3 novità non lette'}`);
+    context.update(3);
+    assert.equal(updates, 1, 'same count must not repeat live announcement');
+    assert.equal(animations, 1, 'same count must not repeat bell animation');
+    context.update(1);
+    assert.equal(animations, 1, 'a decrease must not animate');
+    assert.equal(announcementText, isEnglish ? '1 new activity' : '1 novità non letta');
+    context.update(120);
+    assert.equal(desktop.textContent, '99+');
+    assert.equal(animations, 2);
+    context.update(0);
+    assert.equal(desktop.hidden, true);
+    assert.equal(indicator.hidden, true);
+    assert.equal(announcementText, '');
+    context.isCurrentAdmin = false;
+    context.update(3);
+    assert.equal(desktop.hidden, true);
+    assert.equal(mobile.hidden, true);
+    assert.equal(link.attributes['aria-label'], base);
   });
 }

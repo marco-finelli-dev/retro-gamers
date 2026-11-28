@@ -511,6 +511,7 @@ const initialAccountState = !initialSession?.error && initialProfile && initialU
     });
   };
 
+  let previousAdminUnread = 0;
   const setAdminUnreadCount = (count = 0) => {
     const safeCount = Number.isFinite(Number(count)) ? Math.max(0, Number(count)) : 0;
     const label = safeCount > 99 ? '99+' : String(safeCount);
@@ -522,6 +523,27 @@ const initialAccountState = !initialSession?.error && initialProfile && initialU
       node.textContent = shouldShow ? label : '';
       node.hidden = !shouldShow;
     });
+
+    document.querySelectorAll('[data-sidebar-admin]').forEach((link) => {
+      const indicator = link.querySelector('[data-sidebar-admin-indicator]');
+      if (indicator) indicator.hidden = !shouldShow;
+      const baseLabel = isEnglish ? 'Administration' : 'Amministrazione';
+      const activityLabel = isEnglish
+        ? `${safeCount} ${safeCount === 1 ? 'new activity' : 'new activities'}`
+        : `${safeCount} ${safeCount === 1 ? 'novità non letta' : 'novità non lette'}`;
+      link.setAttribute('aria-label', shouldShow ? `${baseLabel}: ${activityLabel}` : baseLabel);
+      const announcement = link.querySelector('[data-sidebar-admin-announcement]');
+      const text = shouldShow ? activityLabel : '';
+      if (announcement && announcement.textContent !== text) announcement.textContent = text;
+      if (safeCount !== previousAdminUnread || !shouldShow) {
+        link.classList.remove('is-announcing');
+        if (shouldShow && safeCount > previousAdminUnread && matchMedia('(min-width: 1200px)').matches) {
+          void link.offsetWidth;
+          link.classList.add('is-announcing');
+        }
+      }
+    });
+    previousAdminUnread = shouldShow ? safeCount : 0;
   };
 
   const stopUnreadPolling = () => {

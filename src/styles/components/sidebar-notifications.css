@@ -32,6 +32,12 @@
 .sidebar-notifications__link.is-announcing .sidebar-notifications__bell { animation: sidebar-notification-bell 600ms 300ms ease-in-out; }
 .sidebar-notifications__link.is-announcing strong { animation: sidebar-notification-attention 900ms ease-out; }
 
+.sidebar-notifications__indicator { display: inline-flex; align-items: center; gap: 4px; }
+.sidebar-notifications__indicator[hidden] { display: none; }
+.sidebar-notifications__indicator .sidebar-notifications__bell { flex-basis: 16px; width: 16px; height: 16px; }
+[data-sidebar-admin].is-announcing .sidebar-notifications__bell { animation: sidebar-notification-bell 600ms ease-in-out; }
+[data-sidebar-admin].is-announcing strong { animation: sidebar-notification-attention 900ms ease-out; }
+
 @keyframes sidebar-notification-enter {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
@@ -48,5 +54,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sidebar-notifications__link.is-announcing,
   .sidebar-notifications__link.is-announcing .sidebar-notifications__bell,
-  .sidebar-notifications__link.is-announcing strong { animation: none; }
+  .sidebar-notifications__link.is-announcing strong,
+  [data-sidebar-admin].is-announcing .sidebar-notifications__bell,
+  [data-sidebar-admin].is-announcing strong { animation: none; }
 }

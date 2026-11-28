@@ -152,9 +152,16 @@ const themeOptions = [
         <span class="article-desktop-sidebar__editorial-icon" aria-hidden="true"></span>
         <span>{isEnglish ? 'Editorial area' : 'Redazione'}</span>
       </a>}
-      {isAdmin && <a class="article-desktop-sidebar__admin" href={adminHref}>
+      {isAdmin && <a class="article-desktop-sidebar__admin" data-sidebar-admin href={adminHref}>
         <span class="article-desktop-sidebar__admin-icon" aria-hidden="true"></span>
         <span>{isEnglish ? 'Administration' : 'Amministrazione'}</span>
+        <span class="article-desktop-sidebar__unread" aria-live="polite" aria-atomic="true">
+          <span class="sidebar-notifications__indicator" data-sidebar-admin-indicator hidden aria-hidden="true">
+            <span class="sidebar-notifications__bell"></span>
+            <strong data-admin-unread hidden></strong>
+          </span>
+          <span class="sr-only" data-sidebar-admin-announcement></span>
+        </span>
       </a>}
     </div>}
   </div>
