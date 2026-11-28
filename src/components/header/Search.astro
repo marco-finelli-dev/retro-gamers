@@ -142,8 +142,14 @@ const serializedRouteData = JSON.stringify(getSearchRouteData(lang))
   const results = wrapper.querySelector('.search-results');
   const overlay = document.querySelector('.search-overlay');
 
+  // Fixed search surfaces must not inherit the header's containing block.
+  document.body.append(bar);
+  if (overlay) document.body.append(overlay);
+
   let debounce;
   let cache = null;
+  let indexRequest = null;
+  let searchRevision = 0;
   let isOpen = false;
   let closeTimer;
   let lastFocusedElement = null;
@@ -277,6 +283,7 @@ const serializedRouteData = JSON.stringify(getSearchRouteData(lang))
     if (input) input.value = '';
 
     window.clearTimeout(debounce);
+    searchRevision += 1;
     reset();
 
     if (
@@ -351,7 +358,7 @@ const serializedRouteData = JSON.stringify(getSearchRouteData(lang))
 
   document.addEventListener('click', (event) => {
     if (!isOpen) return;
-    if (wrapper.contains(event.target)) return;
+    if (wrapper.contains(event.target) || bar.contains(event.target)) return;
 
     closeSearch(false);
   });
@@ -363,6 +370,7 @@ const serializedRouteData = JSON.stringify(getSearchRouteData(lang))
   input?.addEventListener('input', () => {
 
     const query = input.value.trim();
+    const revision = ++searchRevision;
     clearTimeout(debounce);
 
     if (query.length < 2) {
@@ -375,9 +383,14 @@ const serializedRouteData = JSON.stringify(getSearchRouteData(lang))
       try {
 
         if (!cache) {
-          const res = await fetch('/api/search');
-          cache = await res.json();
+          indexRequest ||= fetch('/api/search').then((res) => {
+            if (!res.ok) throw new Error('Search unavailable');
+            return res.json();
+          }).finally(() => { indexRequest = null; });
+          cache = await indexRequest;
         }
+
+        if (!isOpen || revision !== searchRevision) return;
 
         /* ========================
            BUILD INDEX
@@ -534,8 +547,12 @@ const serializedRouteData = JSON.stringify(getSearchRouteData(lang))
         results.classList.add('active');
 
       } catch (err) {
+        if (!isOpen || revision !== searchRevision) return;
         console.error('Search error:', err);
-        reset();
+        results.textContent = isEn
+          ? 'Search is temporarily unavailable. Please try again.'
+          : 'Ricerca temporaneamente non disponibile. Riprova.';
+        results.classList.add('active');
       }
 
     }, 200);

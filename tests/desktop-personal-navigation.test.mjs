@@ -23,6 +23,11 @@ for (const lang of ['it', 'en']) {
         const html = await h.render(ctx, { lang });
         const sidebar = html.match(/<aside class="article-desktop-sidebar"[\s\S]*?<\/aside>/)?.[0];
         assert.ok(sidebar);
+        const navigationEnd = sidebar.indexOf('</nav>');
+        const personalStart = sidebar.indexOf('class="article-desktop-sidebar__utilities"');
+        assert.ok(navigationEnd < personalStart, 'editorial navigation precedes personal controls in keyboard order');
+        assert.ok(sidebar.indexOf('class="article-desktop-sidebar__bottom"') < personalStart);
+        assert.ok(personalStart < sidebar.indexOf('data-article-sidebar-search'));
         assert.equal(sidebar.includes('data-sidebar-notifications-persistent'), auth);
         assert.equal(sidebar.includes('class="article-desktop-sidebar__admin"'), role === 'admin');
         assert.equal(sidebar.includes('data-sidebar-admin'), role === 'admin');

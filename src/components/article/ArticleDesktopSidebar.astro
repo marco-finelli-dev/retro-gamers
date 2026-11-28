@@ -92,83 +92,10 @@ const themeOptions = [
     <img class="article-desktop-sidebar__logo article-desktop-sidebar__logo--light" src="/images/brand/retro-gamers-logo-navy.svg" alt="Retro-Gamers.it" width="223" height="57" />
   </a>
 
-  <div class="article-desktop-sidebar__utilities">
-    <div class="article-desktop-sidebar__account-wrap" data-article-sidebar-account>
-      <AccountControl
-        class="article-desktop-sidebar__account"
-        type={isAuthenticated ? undefined : 'button'}
-        aria-haspopup={isAuthenticated ? undefined : 'menu'}
-        aria-expanded={isAuthenticated ? undefined : 'false'}
-        aria-controls={isAuthenticated ? undefined : 'article-sidebar-account-menu'}
-        data-article-sidebar-account-toggle={!isAuthenticated || undefined}
-      >
-        <AccountMedia class="article-desktop-sidebar__account-media"
-          type={isAuthenticated ? 'button' : undefined}
-          aria-hidden={isAuthenticated ? undefined : 'true'}
-          aria-label={isAuthenticated ? (isEnglish ? 'Account menu — Sign out' : 'Menu account — Esci') : undefined}
-          title={isAuthenticated ? (isEnglish ? 'Account menu' : 'Menu account') : undefined}
-          aria-haspopup={isAuthenticated ? 'menu' : undefined}
-          aria-expanded={isAuthenticated ? 'false' : undefined}
-          aria-controls={isAuthenticated ? 'article-sidebar-account-menu' : undefined}
-          data-article-sidebar-account-toggle={isAuthenticated || undefined}
-        >
-          {accountAvatar ? (
-            <img src={accountAvatar} alt="" width="40" height="40" loading="lazy" decoding="async" />
-          ) : isAuthenticated ? (
-            <span aria-hidden="true">{accountInitial}</span>
-          ) : (
-            <span class="article-desktop-sidebar__account-icon"></span>
-          )}
-        </AccountMedia>
-        <AccountName class="article-desktop-sidebar__account-name" href={isAuthenticated ? accountHref : undefined}>
-          {isAuthenticated ? <><span>Account</span><small title={accountName}>{accountName}</small></> : accountName}
-        </AccountName>
-        {!isAuthenticated && <svg class="article-desktop-sidebar__chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>}
-      </AccountControl>
-      <div id="article-sidebar-account-menu" class="article-desktop-sidebar__account-menu" role="menu" hidden>
-        {isAuthenticated ? (
-          <>
-            {isStaff && !isAdmin && <a href={moderationHref} role="menuitem">{isEnglish ? 'Moderation' : 'Moderazione'}</a>}
-            <button type="button" role="menuitem" data-article-sidebar-logout>{isEnglish ? 'Sign out' : 'Esci'}</button>
-          </>
-        ) : (
-          <a href={accountLoginHref} role="menuitem">{isEnglish ? 'Log in / Register' : 'Accedi / Registrati'}</a>
-        )}
-      </div>
-    </div>
-    {isAuthenticated && <div class="article-desktop-sidebar__personal-links">
-      <a class="sidebar-notifications__link" data-sidebar-notifications
-        data-sidebar-notifications-persistent
-        aria-label={isEnglish ? 'Notifications' : 'Notifiche'}
-        href={isEnglish ? '/en/account/messages/' : '/account/messages/'}>
-        <span class="sidebar-notifications__bell" aria-hidden="true"></span>
-        <span>{isEnglish ? 'Notifications' : 'Notifiche'}</span>
-        <span class="article-desktop-sidebar__unread" aria-live="polite" aria-atomic="true">
-          <strong aria-hidden="true" data-sidebar-notifications-count hidden></strong>
-          <span class="sr-only" data-sidebar-notifications-announcement></span>
-        </span>
-      </a>
-      {hasEditorialAccess && <a class="article-desktop-sidebar__editorial" href={editorialHref}>
-        <span class="article-desktop-sidebar__editorial-icon" aria-hidden="true"></span>
-        <span>{isEnglish ? 'Editorial area' : 'Redazione'}</span>
-      </a>}
-      {isAdmin && <a class="article-desktop-sidebar__admin" data-sidebar-admin href={adminHref}>
-        <span class="article-desktop-sidebar__admin-icon" aria-hidden="true"></span>
-        <span>{isEnglish ? 'Administration' : 'Amministrazione'}</span>
-        <span class="article-desktop-sidebar__unread" aria-live="polite" aria-atomic="true">
-          <span class="sidebar-notifications__indicator" data-sidebar-admin-indicator hidden aria-hidden="true">
-            <span class="sidebar-notifications__bell"></span>
-            <strong data-admin-unread hidden></strong>
-          </span>
-          <span class="sr-only" data-sidebar-admin-announcement></span>
-        </span>
-      </a>}
-    </div>}
-  </div>
 
   <nav class="article-desktop-sidebar__nav">
     {groups.map((group) => (
-      <section class="article-desktop-sidebar__group" aria-labelledby={`article-sidebar-${group.label.toLowerCase()}`}>
+      <section class="article-desktop-sidebar__group" style={`--article-nav-items: ${group.links.length}`} aria-labelledby={`article-sidebar-${group.label.toLowerCase()}`}>
         <h2 id={`article-sidebar-${group.label.toLowerCase()}`}>{group.label}</h2>
         <div>
           {group.links.map((link) => <a href={link.href} aria-current={isCurrentNavigationLink(link.href) ? 'page' : undefined}>{link.label}</a>)}
@@ -178,6 +105,80 @@ const themeOptions = [
   </nav>
 
   <div class="article-desktop-sidebar__bottom">
+    <div class="article-desktop-sidebar__utilities">
+      <div class="article-desktop-sidebar__account-wrap" data-article-sidebar-account>
+        <AccountControl
+          class="article-desktop-sidebar__account"
+          type={isAuthenticated ? undefined : 'button'}
+          aria-haspopup={isAuthenticated ? undefined : 'menu'}
+          aria-expanded={isAuthenticated ? undefined : 'false'}
+          aria-controls={isAuthenticated ? undefined : 'article-sidebar-account-menu'}
+          data-article-sidebar-account-toggle={!isAuthenticated || undefined}
+        >
+          <AccountMedia class="article-desktop-sidebar__account-media"
+            type={isAuthenticated ? 'button' : undefined}
+            aria-hidden={isAuthenticated ? undefined : 'true'}
+            aria-label={isAuthenticated ? (isEnglish ? 'Account menu — Sign out' : 'Menu account — Esci') : undefined}
+            title={isAuthenticated ? (isEnglish ? 'Account menu' : 'Menu account') : undefined}
+            aria-haspopup={isAuthenticated ? 'menu' : undefined}
+            aria-expanded={isAuthenticated ? 'false' : undefined}
+            aria-controls={isAuthenticated ? 'article-sidebar-account-menu' : undefined}
+            data-article-sidebar-account-toggle={isAuthenticated || undefined}
+          >
+            {accountAvatar ? (
+              <img src={accountAvatar} alt="" width="40" height="40" loading="lazy" decoding="async" />
+            ) : isAuthenticated ? (
+              <span aria-hidden="true">{accountInitial}</span>
+            ) : (
+              <span class="article-desktop-sidebar__account-icon"></span>
+            )}
+          </AccountMedia>
+          <AccountName class="article-desktop-sidebar__account-name" href={isAuthenticated ? accountHref : undefined}>
+            {isAuthenticated ? <><span>Account</span><small title={accountName}>{accountName}</small></> : accountName}
+          </AccountName>
+          {!isAuthenticated && <svg class="article-desktop-sidebar__chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>}
+        </AccountControl>
+        <div id="article-sidebar-account-menu" class="article-desktop-sidebar__account-menu" role="menu" hidden>
+          {isAuthenticated ? (
+            <>
+              {isStaff && !isAdmin && <a href={moderationHref} role="menuitem">{isEnglish ? 'Moderation' : 'Moderazione'}</a>}
+              <button type="button" role="menuitem" data-article-sidebar-logout>{isEnglish ? 'Sign out' : 'Esci'}</button>
+            </>
+          ) : (
+            <a href={accountLoginHref} role="menuitem">{isEnglish ? 'Log in / Register' : 'Accedi / Registrati'}</a>
+          )}
+        </div>
+      </div>
+      {isAuthenticated && <div class="article-desktop-sidebar__personal-links">
+        <a class="sidebar-notifications__link" data-sidebar-notifications
+          data-sidebar-notifications-persistent
+          aria-label={isEnglish ? 'Notifications' : 'Notifiche'}
+          href={isEnglish ? '/en/account/messages/' : '/account/messages/'}>
+          <span class="sidebar-notifications__bell" aria-hidden="true"></span>
+          <span>{isEnglish ? 'Notifications' : 'Notifiche'}</span>
+          <span class="article-desktop-sidebar__unread" aria-live="polite" aria-atomic="true">
+            <strong aria-hidden="true" data-sidebar-notifications-count hidden></strong>
+            <span class="sr-only" data-sidebar-notifications-announcement></span>
+          </span>
+        </a>
+        {hasEditorialAccess && <a class="article-desktop-sidebar__editorial" href={editorialHref}>
+          <span class="article-desktop-sidebar__editorial-icon" aria-hidden="true"></span>
+          <span>{isEnglish ? 'Editorial area' : 'Redazione'}</span>
+        </a>}
+        {isAdmin && <a class="article-desktop-sidebar__admin" data-sidebar-admin href={adminHref}>
+          <span class="article-desktop-sidebar__admin-icon" aria-hidden="true"></span>
+          <span>{isEnglish ? 'Administration' : 'Amministrazione'}</span>
+          <span class="article-desktop-sidebar__unread" aria-live="polite" aria-atomic="true">
+            <span class="sidebar-notifications__indicator" data-sidebar-admin-indicator hidden aria-hidden="true">
+              <span class="sidebar-notifications__bell"></span>
+              <strong data-admin-unread hidden></strong>
+            </span>
+            <span class="sr-only" data-sidebar-admin-announcement></span>
+          </span>
+        </a>}
+      </div>}
+    </div>
+
     <form class="article-desktop-sidebar__search" role="search" data-article-sidebar-search>
       <label class="article-desktop-sidebar__search-field">
         <span class="article-desktop-sidebar__search-icon" aria-hidden="true"></span>
@@ -328,11 +329,15 @@ const themeOptions = [
   document.querySelectorAll('[data-article-sidebar-search]').forEach((form) => {
     const field = form.querySelector('.article-desktop-sidebar__search-field');
     const input = form.querySelector('input');
+    let searchTimer;
     field?.addEventListener('pointerdown', () => field.setAttribute('data-pointer-focus', ''));
-    input?.addEventListener('blur', () => field?.removeAttribute('data-pointer-focus'));
+    input?.addEventListener('blur', () => {
+      window.clearTimeout(searchTimer);
+      field?.removeAttribute('data-pointer-focus');
+    });
 
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
+    const openSidebarSearch = () => {
+      window.clearTimeout(searchTimer);
       const sidebarInput = form.querySelector('input');
       const searchToggle = document.querySelector('.site-header .search-toggle');
       const searchInput = document.querySelector('#site-search-input');
@@ -340,9 +345,22 @@ const themeOptions = [
           !(searchToggle instanceof HTMLButtonElement) ||
           !(searchInput instanceof HTMLInputElement)) return;
 
-      searchToggle.click();
+      if (searchToggle.getAttribute('aria-expanded') !== 'true') searchToggle.click();
       searchInput.value = sidebarInput.value.trim();
       searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    input?.addEventListener('input', (event) => {
+      window.clearTimeout(searchTimer);
+      if (event.isComposing || input.value.trim().length < 2) return;
+      searchTimer = window.setTimeout(openSidebarSearch, 250);
+    });
+    input?.addEventListener('compositionend', () => {
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      openSidebarSearch();
     });
   });
 </script>

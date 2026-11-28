@@ -209,7 +209,7 @@
 
   .article-desktop-sidebar__account-menu {
     position: absolute;
-    top: calc(100% + var(--rg-space-2));
+    bottom: calc(100% + var(--rg-space-2));
     left: 0;
     z-index: 2;
     display: grid;
@@ -377,7 +377,8 @@
   }
 
   .article-desktop-sidebar__nav {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
     align-content: start;
@@ -423,10 +424,13 @@
     margin-top: auto;
     display: grid;
     gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rg-article-sidebar-border);
   }
 
-  /* When even the fixed zones cannot fit, keep every control reachable. */
-  @media (max-height: 360px) {
+  /* On very low screens, give the navigation its natural height and scroll
+     the whole sidebar instead of squeezing it above the personal controls. */
+  @media (max-height: 540px) {
     .rg-desktop-layout .article-desktop-sidebar {
       overflow-y: auto;
     }
@@ -439,6 +443,10 @@
 
   .article-desktop-sidebar__group {
     display: grid;
+    /* Share spare height between actual navigation items, not empty space
+       after the last group. A taller personal area naturally leaves less. */
+    flex: var(--article-nav-items) 0 auto;
+    grid-template-rows: max-content minmax(0, 1fr);
     gap: 4px;
   }
 
@@ -453,6 +461,7 @@
 
   .article-desktop-sidebar__group > div {
     display: grid;
+    grid-auto-rows: minmax(30px, 1fr);
     padding-left: 14px;
   }
 

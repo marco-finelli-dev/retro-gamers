@@ -961,3 +961,47 @@ html[data-theme="light"] .search-close:focus-visible {
     outline: none; box-shadow: inset 0 -2px 0 var(--rg-title-hover);
   }
 }
+
+/* Search is a viewport dialog, independent of the desktop/mobile header. */
+html[data-theme] body .search-overlay {
+  inset: 0;
+  z-index: 1999;
+  background: rgb(0 0 0 / 38%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-theme] body.rg-desktop-layout .search-overlay {
+  background: rgb(0 0 0 / 38%);
+}
+html[data-theme] body .search-bar {
+  z-index: 2000;
+}
+html[data-theme] body .search-item:is(:hover, :focus-visible),
+html[data-theme] body.rg-desktop-layout .search-item:is(:hover, :focus-visible) {
+  background: var(--rg-surface-card-subtle);
+}
+html[data-theme] body .search-item:is(:hover, :focus-visible) .search-title,
+html[data-theme] body.rg-desktop-layout .search-item:is(:hover, :focus-visible) .search-title {
+  color: var(--rg-text-primary);
+}
+html[data-theme] body .search-bar .highlight,
+html[data-theme] body.rg-desktop-layout .search-bar .highlight {
+  color: var(--rg-text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--rg-color-gold);
+  text-underline-offset: 3px;
+}
+@media (min-width: 1200px) {
+  html[data-theme] body.rg-desktop-layout .search-bar {
+    top: 50%;
+    left: calc(50% + var(--rg-article-nav-width) / 2);
+    max-height: calc(100dvh - 48px);
+    transform: translate(-50%, -50%);
+  }
+  html[data-theme] body.rg-desktop-layout .search-results {
+    max-height: calc(100dvh - 104px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-bar, .search-overlay, .search-results { transition: none; }
+}
