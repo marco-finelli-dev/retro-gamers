@@ -18,6 +18,7 @@ import { EventListenerPlugin, NodePlugin } from '@portabletext/editor/plugins';
 import * as selectors from '@portabletext/editor/selectors';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { getToolbarStyle, getDecoratorPressed, getMenuFocusIndex } from './editor-toolbar-ui';
 import { urlFor } from '../../lib/image';
 import type { AiTransparency } from '../../lib/article-ai-transparency';
 import {
@@ -585,6 +586,9 @@ type Labels = {
   manualSave: string;
   counters: string;
   toolbarStructure: string;
+  mixedStyles: string;
+  insertMedia: string;
+  insertBlocks: string;
   toolbarText: string;
   toolbarLink: string;
   toolbarInsert: string;
@@ -6078,7 +6082,11 @@ function Toolbar({
   const isItalicActive = useEditorSelector(editor, selectors.isActiveDecorator('em'));
   const isBlockquoteActive = useEditorSelector(editor, selectors.isActiveStyle('blockquote'));
   const isBodyToolbar = variant === 'body';
-  const blockStyle = activeStyle === 'h3' || (isBodyToolbar && activeStyle === 'h2') ? activeStyle : 'normal';
+  const selectedSpans = useEditorSelector(editor, selectors.getSelectedSpans);
+  const blockStyle = getToolbarStyle(activeStyle, selectedTextBlocks.length);
+  const styleLabel = blockStyle === 'mixed' ? labels.mixedStyles
+    : blockStyle === 'h2' ? labels.h2 : blockStyle === 'h3' ? labels.h3
+    : blockStyle === 'blockquote' ? labels.quote : labels.normal;
   const [annotationModal, setAnnotationModal] = useState<{
     annotationName: AnnotationName;
     activeAnnotation: PortableTextObject | null;
@@ -6118,6 +6126,9 @@ function Toolbar({
   const contextualLinkMenuPanelRef = useRef<HTMLDivElement | null>(null);
   const hasTextSelection = String(selectedText || '').trim().length > 0;
   const [openMenu, setOpenMenu] = useState<ToolbarMenu | null>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const boldPressed = getDecoratorPressed(isBoldActive, hasTextSelection, selectedSpans, 'strong');
+  const italicPressed = getDecoratorPressed(isItalicActive, hasTextSelection, selectedSpans, 'em');
   const [contextualToolbarPosition, setContextualToolbarPosition] = useState<{
     top: number;
     left: number;
@@ -6158,7 +6169,9 @@ function Toolbar({
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setOpenMenu(null);
+        menuTriggerRef.current?.focus();
       }
     };
 
@@ -6383,6 +6396,11 @@ function Toolbar({
   const toggleMenu = (menu: ToolbarMenu) => {
     if (isLocked) return;
 
+    if (menu !== 'contextLink') {
+      menuTriggerRef.current = toolbarRef.current?.querySelector<HTMLButtonElement>(`[data-toolbar-menu="${menu}"]`) ?? null;
+    } else {
+      menuTriggerRef.current = contextualLinkTriggerRef.current;
+    }
     setOpenMenu((current) => current === menu ? null : menu);
   };
   const runToolbarAction = (action: () => void) => {
@@ -6825,7 +6843,7 @@ function Toolbar({
           type="button"
           aria-label={labels.bold}
           title={labels.bold}
-          aria-pressed={isBoldActive}
+          aria-pressed={boldPressed}
           data-active={isBoldActive ? 'true' : undefined}
           onClick={() => runContextualTextAction(() => send({ type: 'decorator.toggle', decorator: 'strong' }))}
         >
@@ -6836,7 +6854,7 @@ function Toolbar({
           type="button"
           aria-label={labels.italic}
           title={labels.italic}
-          aria-pressed={isItalicActive}
+          aria-pressed={italicPressed}
           data-active={isItalicActive ? 'true' : undefined}
           onClick={() => runContextualTextAction(() => send({ type: 'decorator.toggle', decorator: 'em' }))}
         >
@@ -6873,6 +6891,27 @@ function Toolbar({
       data-can-unpublish={capabilities?.canUnpublish ? 'true' : undefined}
       data-save-locked={isLocked ? 'true' : undefined}
       ref={toolbarRef}
+      onKeyDown={(event) => {
+        const target = event.target as HTMLElement;
+        const trigger = target.closest<HTMLButtonElement>('[data-toolbar-menu]');
+        if (trigger && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+          event.preventDefault();
+          const menu = trigger.dataset.toolbarMenu as ToolbarMenu;
+          menuTriggerRef.current = trigger;
+          setOpenMenu(menu);
+          requestAnimationFrame(() => {
+            const items = trigger.parentElement?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)');
+            (event.key === 'ArrowUp' ? items?.[items.length - 1] : items?.[0])?.focus();
+          });
+          return;
+        }
+        const panel = target.closest('[role="menu"]');
+        if (!panel) return;
+        if (event.key === 'Tab') { menuTriggerRef.current?.focus(); setOpenMenu(null); return; }
+        const items = Array.from(panel.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
+        const next = getMenuFocusIndex(event.key, items.indexOf(target as HTMLButtonElement), items.length);
+        if (next >= 0) { event.preventDefault(); items[next].focus(); }
+      }}
     >
       <div className="editorial-pte-toolbar__content-tools">
         {variant !== 'quote' && (
@@ -6881,13 +6920,14 @@ function Toolbar({
           className="editorial-pte-toolbar__menu-trigger"
           type="button"
           aria-haspopup="menu"
+          data-toolbar-menu="structure"
           aria-expanded={openMenu === 'structure'}
           title={labels.toolbarStructure}
           disabled={isLocked}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => toggleMenu('structure')}
         >
-          {labels.toolbarStructure}
+          {styleLabel}
           <span aria-hidden="true">▾</span>
         </button>
         <div className="editorial-pte-toolbar__menu-panel" role="menu" hidden={openMenu !== 'structure'}>
@@ -6933,11 +6973,26 @@ function Toolbar({
         </div>
         )}
 
+        <div className="editorial-pte-toolbar__quick" role="group" aria-label={labels.toolbarText}>
+          {(['strong', 'em'] as const).map((decorator) => {
+            const pressed = decorator === 'strong' ? boldPressed : italicPressed;
+            const label = decorator === 'strong' ? labels.bold : labels.italic;
+            return <button key={decorator} type="button" className="editorial-pte-toolbar__quick-button"
+              aria-label={label} title={label} aria-pressed={pressed} data-active={pressed !== false ? String(pressed) : undefined}
+              disabled={isLocked} onMouseDown={(event) => event.preventDefault()}
+              onClick={() => runToolbarAction(() => send({ type: 'decorator.toggle', decorator }))}>
+              {decorator === 'strong' ? <strong aria-hidden="true">B</strong> : <em aria-hidden="true">I</em>}
+              {pressed === 'mixed' && <span aria-hidden="true">−</span>}
+            </button>;
+          })}
+        </div>
+
         <div className="editorial-pte-toolbar__menu">
         <button
           className="editorial-pte-toolbar__menu-trigger"
           type="button"
           aria-haspopup="menu"
+          data-toolbar-menu="text"
           aria-expanded={openMenu === 'text'}
           title={labels.toolbarText}
           disabled={isLocked}
@@ -6952,7 +7007,7 @@ function Toolbar({
             className="editorial-pte-toolbar__menu-item"
             type="button"
             role="menuitem"
-            aria-pressed={isBoldActive}
+            aria-pressed={boldPressed}
             data-active={isBoldActive ? 'true' : undefined}
             title={labels.bold}
             disabled={isLocked}
@@ -6965,7 +7020,7 @@ function Toolbar({
             className="editorial-pte-toolbar__menu-item"
             type="button"
             role="menuitem"
-            aria-pressed={isItalicActive}
+            aria-pressed={italicPressed}
             data-active={isItalicActive ? 'true' : undefined}
             title={labels.italic}
             disabled={isLocked}
@@ -7027,6 +7082,7 @@ function Toolbar({
           className="editorial-pte-toolbar__menu-trigger"
           type="button"
           aria-haspopup="menu"
+          data-toolbar-menu="link"
           aria-expanded={openMenu === 'link'}
           title={labels.toolbarLink}
           disabled={isLocked}
@@ -7121,6 +7177,7 @@ function Toolbar({
           className="editorial-pte-toolbar__menu-trigger"
           type="button"
           aria-haspopup="menu"
+          data-toolbar-menu="insert"
           aria-expanded={openMenu === 'insert'}
           title={labels.toolbarInsert}
           disabled={isLocked}
@@ -7131,6 +7188,7 @@ function Toolbar({
           <span aria-hidden="true">▾</span>
         </button>
         <div className="editorial-pte-toolbar__menu-panel editorial-pte-toolbar__menu-panel--end" role="menu" hidden={openMenu !== 'insert'}>
+          <div className="editorial-pte-toolbar__menu-heading" role="presentation">{labels.insertMedia}</div>
           <button
             className="editorial-pte-toolbar__menu-item"
             type="button"
@@ -7181,6 +7239,7 @@ function Toolbar({
               >
                 {insertMenuLabels.videoRow}
               </button>
+              <div className="editorial-pte-toolbar__menu-heading" role="presentation">{labels.insertBlocks}</div>
               <button className="editorial-pte-toolbar__menu-item" type="button" role="menuitem"
                 disabled={isLocked} onMouseDown={event => event.preventDefault()}
                 onClick={() => runToolbarAction(() => send({
@@ -7278,6 +7337,7 @@ function Toolbar({
                 className="editorial-pte-toolbar__menu-trigger editorial-pte-toolbar__menu-trigger--icon"
                 type="button"
                 aria-haspopup="menu"
+                data-toolbar-menu="document"
                 aria-expanded={openMenu === 'document'}
                 aria-label={labels.documentActions}
                 title={labels.documentActions}
@@ -7593,7 +7653,6 @@ function ArticleSettingsDrawer({
       >
         <div className="editorial-article-editor__drawer-header">
           <div>
-            <p className="editorial-kicker">{title}</p>
             <h2 id={`${id}-title`}>{title}</h2>
           </div>
           <button
