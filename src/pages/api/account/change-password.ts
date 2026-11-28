@@ -1,9 +1,11 @@
+import { authCaptchaOptions, authCaptchaFailure, captchaResponse } from '../../../lib/supabase/captcha';
 import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
 import { logApiError } from '../../../lib/api-errors';
 import { getUserSessionFromCookies, setAuthSessionCookies } from '../../../lib/supabase/auth';
 
 type ChangePasswordPayload = {
+  captchaToken?: unknown;
   currentPassword?: unknown;
   newPassword?: unknown;
   confirmPassword?: unknown;
@@ -22,6 +24,7 @@ type AuthProviderUser = {
 };
 
 const allowedPayloadFields = new Set([
+  'captchaToken',
   'currentPassword',
   'newPassword',
   'confirmPassword',
@@ -131,6 +134,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     return json({ ok: false, error: 'Richiesta non valida.', errorEn: 'Invalid request.' }, 400);
   }
 
+  const captchaOptions = authCaptchaOptions(payload);
+  if (!captchaOptions) return captchaResponse();
+
   const currentPassword = getStringField(payload as Record<string, unknown>, 'currentPassword');
   const newPassword = getStringField(payload as Record<string, unknown>, 'newPassword');
   const confirmPassword = getStringField(payload as Record<string, unknown>, 'confirmPassword');
@@ -167,7 +173,11 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   const { data: signInData, error: signInError } = await authClient.auth.signInWithPassword({
     email,
     password: currentPassword,
+    options: captchaOptions,
   });
+
+  const securityFailure = authCaptchaFailure(signInError);
+  if (securityFailure) return securityFailure;
 
   if (signInError || !signInData.session || signInData.user?.id !== user.id) {
     return json({

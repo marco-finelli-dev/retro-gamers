@@ -1,4 +1,5 @@
 ---
+import AuthCaptcha from '../auth/AuthCaptcha.astro';
 import '../../styles/pages/account.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CommunityHero from '../../components/community/CommunityHero.astro';
@@ -1229,6 +1230,8 @@ const clientCopy = currentLang === 'en'
                             />
                           </label>
 
+                          <AuthCaptcha lang={lang} />
+
                           <small class="account-field-help">{ui.passwordHelp}</small>
 
                           <div class="account-actions">
@@ -1352,6 +1355,19 @@ const clientCopy = currentLang === 'en'
   )}
 
   <script define:vars={{ clientCopy }}>
+    // Keep this existing inline script; the shared component owns CAPTCHA state.
+    const getAuthCaptchaToken = (form) => {
+      const root = form?.querySelector('[data-auth-captcha]');
+      if (!root) return undefined;
+      const detail = {};
+      root.dispatchEvent(new CustomEvent('captcha:request', { detail }));
+      if (!detail.token) throw new Error(detail.error || (clientCopy.lang === 'en'
+        ? 'Complete the security check before continuing.'
+        : 'Completa la verifica di sicurezza prima di continuare.'));
+      return detail.token;
+    };
+    const resetAuthCaptcha = (form) => form?.querySelector('[data-auth-captcha]')
+      ?.dispatchEvent(new Event('captcha:reset'));
     const form = document.querySelector('[data-account-profile-form]');
     const profileMessage = document.querySelector('[data-account-message]');
     const passwordForm = document.querySelector('[data-account-password-form]');
@@ -1942,8 +1958,10 @@ const clientCopy = currentLang === 'en'
       }
     });
 
+    let passwordRequestInFlight = false;
     passwordForm?.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (passwordRequestInFlight) return;
 
       const formData = new FormData(passwordForm);
       const currentPassword = String(formData.get('currentPassword') || '');
@@ -1971,6 +1989,10 @@ const clientCopy = currentLang === 'en'
         return;
       }
 
+      let captchaToken;
+      try { captchaToken = getAuthCaptchaToken(passwordForm); }
+      catch (error) { showMessage(passwordMessage, error.message, 'error'); return; }
+      passwordRequestInFlight = true;
       if (button) button.disabled = true;
 
       try {
@@ -1978,6 +2000,7 @@ const clientCopy = currentLang === 'en'
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            captchaToken,
             currentPassword,
             newPassword,
             confirmPassword,
@@ -1996,6 +2019,8 @@ const clientCopy = currentLang === 'en'
       } catch {
         showMessage(passwordMessage, clientCopy.connectionError, 'error');
       } finally {
+        passwordRequestInFlight = false;
+        resetAuthCaptcha(passwordForm);
         if (button) button.disabled = false;
       }
     });

@@ -73,11 +73,16 @@ export async function getAdminNotificationRecipients() {
 }
 
 export async function sendNewReaderRegistrationAdminEmail({
+  userId,
   email,
   username,
   displayName,
   createdAt,
 }: NewReaderRegistrationPayload) {
+  // Recheck authoritative confirmation even if another server caller is added.
+  const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId);
+  if (error || !data.user?.email_confirmed_at) return false;
+
   const recipients = await getAdminNotificationRecipients();
 
   if (recipients.length === 0) {
@@ -94,7 +99,7 @@ export async function sendNewReaderRegistrationAdminEmail({
   const subject = 'Nuovo utente registrato su Retro-Gamers.it';
   const html = renderRetroGamersEmail({
     title: 'Nuovo utente registrato',
-    intro: 'È stato creato un nuovo profilo lettore su Retro-Gamers.it.',
+    intro: 'Un nuovo lettore ha confermato la propria email ed effettuato l’accesso a Retro-Gamers.it.',
     bodyHtml: `
       <table role="presentation" cellspacing="0" cellpadding="0" style="width:100%; table-layout:fixed; border-collapse:collapse; margin:0;">
         <tr>
@@ -125,16 +130,16 @@ export async function sendNewReaderRegistrationAdminEmail({
   });
 
   try {
-    await resend.emails.send({
+    const result = await resend.emails.send({
       from: fromEmail,
       to: recipients,
       subject,
       html,
-    });
+    }, { idempotencyKey: `confirmed-registration/${userId}` });
 
-    return true;
+    return !result.error;
   } catch (error) {
-    console.error('New reader registration email failed:', error);
+    console.error('New reader registration email failed.');
     return false;
   }
 }

@@ -50,7 +50,7 @@ export function createSanityClient(config) {
 export function createSupabaseClient() {
   return {
     auth: {
-      getUser: token => operation('auth', () => ({ data: { user: { id: token, email: `${token}@example.test` } }, error: null })),
+      getUser: token => operation('auth', () => ({ data: { user: { id: token, email_confirmed_at: '2026-01-01T00:00:00Z', email: `${token}@example.test` } }, error: null })),
       refreshSession: () => { throw new Error('Unexpected refresh'); },
     },
     from(table) {

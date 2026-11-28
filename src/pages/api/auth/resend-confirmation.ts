@@ -1,8 +1,10 @@
+import { authCaptchaOptions, authCaptchaFailure, captchaResponse } from '../../../lib/supabase/captcha';
 import type { APIRoute } from 'astro';
 import { logApiError } from '../../../lib/api-errors';
 import { supabasePublic } from '../../../lib/supabase/server';
 
 type ResendConfirmationPayload = {
+  captchaToken?: unknown;
   email?: string;
 };
 
@@ -14,6 +16,7 @@ const json = (payload: unknown, status = 200) =>
     status,
     headers: {
       'Content-Type': 'application/json',
+      'Cache-Control': 'private, no-store',
     },
   });
 
@@ -26,7 +29,13 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: false, error: 'Richiesta non valida.' }, 400);
   }
 
-  const email = payload.email?.trim().toLowerCase() ?? '';
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+      typeof payload.email !== 'string') {
+    return json({ ok: false, error: 'Richiesta non valida.' }, 400);
+  }
+  const captchaOptions = authCaptchaOptions(payload);
+  if (!captchaOptions) return captchaResponse();
+  const email = payload.email.trim().toLowerCase();
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ ok: false, error: 'Inserisci un indirizzo email valido.' }, 400);
@@ -42,11 +51,14 @@ export const POST: APIRoute = async ({ request }) => {
     type: 'signup',
     email,
     options: {
+      ...captchaOptions,
       emailRedirectTo: `${siteUrl}/account/confirmed/`,
     },
   });
 
   if (error) {
+    const securityFailure = authCaptchaFailure(error);
+    if (securityFailure) return securityFailure;
     logApiError('auth-resend-confirmation', error);
   }
 

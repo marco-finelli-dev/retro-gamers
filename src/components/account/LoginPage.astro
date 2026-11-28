@@ -1,4 +1,5 @@
 ---
+import AuthCaptcha from '../auth/AuthCaptcha.astro';
 import '../../styles/pages/account.css';
 import '../../styles/pages/auth-refresh.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -193,6 +194,8 @@ const languageSwitch = {
           <input id="login-password" type="password" name="password" required autocomplete="current-password" />
         </label>
 
+        <AuthCaptcha lang={lang} />
+
         <p class="account-message" data-account-message hidden></p>
 
         <button type="submit">{copy.submit}</button>
@@ -212,6 +215,7 @@ const languageSwitch = {
   </div>
 
   <script>
+    import { getAuthCaptchaToken, resetAuthCaptcha } from '../../lib/auth-captcha-client';
     import { trackRgEvent } from '../../lib/analytics/client';
 
     const form = document.querySelector<HTMLFormElement>('[data-login-form]');
@@ -238,6 +242,7 @@ const languageSwitch = {
 
     const errorMessage = (result) => {
       if (clientCopy.lang === 'en') {
+        if (result?.errorEn) return result.errorEn;
         return result?.code === 'email_not_confirmed'
           ? clientCopy.emailNotConfirmed
           : clientCopy.loginFailed;
@@ -271,7 +276,10 @@ const languageSwitch = {
     form?.addEventListener('submit', async (event) => {
       event.preventDefault();
 
-      if (loginRequestInFlight) return;
+      if (loginRequestInFlight || resendButton?.disabled) return;
+      let captchaToken;
+      try { captchaToken = getAuthCaptchaToken(form); }
+      catch (error) { showMessage(error.message, 'error'); return; }
       loginRequestInFlight = true;
 
       const formData = new FormData(form);
@@ -285,6 +293,7 @@ const languageSwitch = {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            captchaToken,
             email: String(formData.get('email') || ''),
             password: String(formData.get('password') || '')
           })
@@ -312,6 +321,7 @@ const languageSwitch = {
       } catch {
         showMessage(clientCopy.connectionError, 'error');
       } finally {
+        resetAuthCaptcha(form);
         if (!loginAccepted) {
           loginRequestInFlight = false;
           if (button) button.disabled = false;
@@ -320,6 +330,7 @@ const languageSwitch = {
     });
 
     resendButton?.addEventListener('click', async () => {
+      if (loginRequestInFlight || resendButton.disabled) return;
       const emailInput = form?.querySelector('input[name="email"]');
       const email = emailInput instanceof HTMLInputElement ? emailInput.value.trim() : '';
 
@@ -329,13 +340,16 @@ const languageSwitch = {
         return;
       }
 
+      let captchaToken;
+      try { captchaToken = getAuthCaptchaToken(form); }
+      catch (error) { showMessage(error.message, 'error'); return; }
       resendButton.disabled = true;
 
       try {
         const response = await fetch('/api/auth/resend-confirmation', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
+          body: JSON.stringify({ email, captchaToken }),
         });
         const result = await response.json();
 
@@ -348,6 +362,7 @@ const languageSwitch = {
       } catch {
         showMessage(clientCopy.connectionError, 'error');
       } finally {
+        resetAuthCaptcha(form);
         resendButton.disabled = false;
       }
     });

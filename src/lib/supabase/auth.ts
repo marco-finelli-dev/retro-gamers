@@ -80,6 +80,9 @@ export async function getUserProfileFromToken(token: string) {
   }
 
   const user = userData.user;
+  if (!user.email_confirmed_at) {
+    return { user, profile: null, error: 'Account non confermato.', status: 403 };
+  }
 
   const getProfileSelect = ({ includeAvatar = true, includePreferences = true } = {}) => `
       id,

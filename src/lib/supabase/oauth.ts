@@ -1,6 +1,6 @@
 import { createClient, type User } from '@supabase/supabase-js';
 import { logApiError } from '../api-errors';
-import { sendNewReaderRegistrationAdminEmail } from './account-emails';
+import { queueRegistrationNotification } from './registration-notifications';
 import { createWelcomeAccountMessage } from './account-messages';
 import { supabaseAdmin } from './server';
 
@@ -208,13 +208,7 @@ export async function ensureOAuthUserProfile(user: User) {
   }
 
   try {
-    await sendNewReaderRegistrationAdminEmail({
-      userId: user.id,
-      email: user.email,
-      username,
-      displayName,
-      createdAt: user.created_at,
-    });
+    await queueRegistrationNotification(user.id);
   } catch (error) {
     console.error('OAuth new reader registration admin notification failed:', error);
   }

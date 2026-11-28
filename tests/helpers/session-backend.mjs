@@ -22,7 +22,7 @@ export function createClient() {
         if (s.authThrows) throw new Error('Auth unavailable');
         if (['malformed', 'expired', 'revoked'].includes(token) || s.revoked) return { data: {}, error: { message: 'invalid' } };
         const id = s.userId || token;
-        return { data: { user: { id, email: `${id}@example.test` } }, error: null };
+        return { data: { user: { id, email_confirmed_at: s.unconfirmed ? null : '2026-01-01T00:00:00Z', email: `${id}@example.test` } }, error: null };
       },
       async refreshSession() {
         const s = requests.getStore(); s.refresh++;

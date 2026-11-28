@@ -1,3 +1,5 @@
+import { notifyConfirmedRegistration } from '../../../lib/supabase/registration-notifications';
+import { authCaptchaOptions, authCaptchaFailure, captchaResponse } from '../../../lib/supabase/captcha';
 import type { APIRoute } from 'astro';
 import { logApiError } from '../../../lib/api-errors';
 import { supabasePublic } from '../../../lib/supabase/server';
@@ -5,6 +7,7 @@ import { getUserProfileFromToken, setAuthSessionCookies } from '../../../lib/sup
 import { touchUserActivity } from '../../../lib/supabase/user-activity';
 
 type LoginPayload = {
+  captchaToken?: unknown;
   email?: string;
   password?: string;
 };
@@ -14,6 +17,7 @@ const json = (payload: unknown, status = 200) =>
     status,
     headers: {
       'Content-Type': 'application/json',
+      'Cache-Control': 'private, no-store',
     },
   });
 
@@ -32,7 +36,13 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     return json({ ok: false, error: 'Richiesta non valida.' }, 400);
   }
 
-  const email = payload.email?.trim().toLowerCase() ?? '';
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+      typeof payload.email !== 'string' || typeof payload.password !== 'string') {
+    return json({ ok: false, error: 'Richiesta non valida.' }, 400);
+  }
+  const captchaOptions = authCaptchaOptions(payload);
+  if (!captchaOptions) return captchaResponse();
+  const email = payload.email.trim().toLowerCase();
   const password = payload.password ?? '';
 
   if (!email || !password) {
@@ -42,9 +52,12 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   const { data: authData, error: authError } = await supabasePublic.auth.signInWithPassword({
     email,
     password,
+    options: captchaOptions,
   });
 
   if (authError) {
+    const securityFailure = authCaptchaFailure(authError);
+    if (securityFailure) return securityFailure;
     logApiError('auth-login.sign-in', authError);
 
     if (isEmailNotConfirmedError(authError)) {
@@ -73,6 +86,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
   setAuthSessionCookies(cookies, session);
   await touchUserActivity(user.id, 'auth-login');
+  await notifyConfirmedRegistration(user.id);
 
   return json({
     ok: true,

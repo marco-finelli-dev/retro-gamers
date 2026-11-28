@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
+import { authCaptchaOptions, authCaptchaFailure, captchaResponse } from '../../../lib/supabase/captcha';
 import type { APIRoute } from 'astro';
 import { logApiError } from '../../../lib/api-errors';
 import { assignReaderBadgeToUser } from '../../../lib/badges';
-import { sendNewReaderRegistrationAdminEmail } from '../../../lib/supabase/account-emails';
+import { queueRegistrationNotification } from '../../../lib/supabase/registration-notifications';
 import { createWelcomeAccountMessage } from '../../../lib/supabase/account-messages';
 import { supabaseAdmin, supabasePublic } from '../../../lib/supabase/server';
 
@@ -10,6 +12,7 @@ const json = (payload: unknown, status = 200) =>
     status,
     headers: {
       'Content-Type': 'application/json',
+      'Cache-Control': 'private, no-store',
     },
   });
 
@@ -88,35 +91,6 @@ const isAlreadyRegisteredError = (error: unknown) => {
 const isConfirmedAuthUser = (user: { email_confirmed_at?: string | null; confirmed_at?: string | null }) =>
   Boolean(user.email_confirmed_at || user.confirmed_at);
 
-const findAuthUserByEmail = async (email: string) => {
-  const perPage = 1000;
-
-  for (let page = 1; page <= 10; page += 1) {
-    const { data, error } = await supabaseAdmin.auth.admin.listUsers({
-      page,
-      perPage,
-    });
-
-    if (error) {
-      throw error;
-    }
-
-    const user = (data.users ?? []).find(
-      (candidate) => candidate.email?.trim().toLowerCase() === email
-    );
-
-    if (user) {
-      return user;
-    }
-
-    if ((data.users ?? []).length < perPage) {
-      break;
-    }
-  }
-
-  return null;
-};
-
 export const POST: APIRoute = async ({ request }) => {
   let payload: Record<string, unknown>;
 
@@ -131,6 +105,9 @@ export const POST: APIRoute = async ({ request }) => {
   } catch {
     return json({ ok: false, error: 'Richiesta non valida.' }, 400);
   }
+
+  const captchaOptions = authCaptchaOptions(payload);
+  if (!captchaOptions) return captchaResponse();
 
   const rawUsername = getStringField(payload, 'username');
   const rawDisplayName = getStringField(payload, 'displayName');
@@ -169,34 +146,12 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: false, error: 'Il nome visualizzato deve contenere 2-40 caratteri.' }, 400);
   }
 
-  try {
-    const existingAuthUser = await findAuthUserByEmail(email);
-
-    if (existingAuthUser) {
-      if (!isConfirmedAuthUser(existingAuthUser)) {
-        return json({
-          ok: false,
-          error: unconfirmedAccountMessage,
-          errorEn: unconfirmedAccountMessageEn,
-          code: 'email_not_confirmed',
-        }, 409);
-      }
-
-      return json({
-        ok: false,
-        error: 'Questo indirizzo email è già registrato. Accedi con il tuo account.',
-        code: 'email_already_registered',
-      }, 409);
-    }
-  } catch (error) {
-    logApiError('auth-register.email-check', error);
-    return json({ ok: false, error: 'Registrazione non disponibile. Riprova più tardi.' }, 500);
-  }
-
   if (!badgeKey) {
     return json({ ok: false, error: 'Scegli un badge lettore.' }, 400);
   }
 
+  // Two bounded, indexed preflights preserve validation before sending email.
+  // Never enumerate Auth users here; native signup owns email uniqueness.
   const { data: badge, error: badgeError } = await supabaseAdmin
     .from('user_badges')
     .select('key')
@@ -233,16 +188,24 @@ export const POST: APIRoute = async ({ request }) => {
     import.meta.env.SITE ||
     'http://localhost:4321';
 
+  // Native Auth does not replace metadata on an existing unconfirmed user.
+  // This server-generated nonce distinguishes a new signup from a retry, even
+  // when an existing Auth account has no application profile. Never trust a
+  // client-supplied nonce or infer account ownership from creation timestamps.
+  const registrationRequestId = randomUUID();
   const { data: signUpData, error: signUpError } = await supabasePublic.auth.signUp({
     email,
     password,
     options: {
+      ...captchaOptions,
       emailRedirectTo: `${siteUrl.replace(/\/$/, '')}/account/confirmed/`,
-      data: { language },
+      data: { language, registration_request_id: registrationRequestId },
     },
   });
 
   if (signUpError) {
+    const securityFailure = authCaptchaFailure(signUpError);
+    if (securityFailure) return securityFailure;
     logApiError('auth-register.sign-up', signUpError);
 
     if (isAlreadyRegisteredError(signUpError)) {
@@ -285,6 +248,15 @@ export const POST: APIRoute = async ({ request }) => {
     }, 409);
   }
 
+  if (user.user_metadata?.registration_request_id !== registrationRequestId) {
+    return json({
+      ok: false,
+      error: unconfirmedAccountMessage,
+      errorEn: unconfirmedAccountMessageEn,
+      code: 'email_not_confirmed',
+    }, 409);
+  }
+
   const { data: existingUserProfile, error: existingUserProfileError } = await supabaseAdmin
     .from('profiles')
     .select('id')
@@ -317,9 +289,17 @@ export const POST: APIRoute = async ({ request }) => {
     });
 
   if (insertProfileError) {
+    // Only this request's newly-created Auth account can reach this rollback.
     await supabaseAdmin.auth.admin.deleteUser(user.id);
     logApiError('auth-register.profile-insert', insertProfileError);
 
+    if (insertProfileError.code === '23505') {
+      return json({
+        ok: false,
+        error: 'Questo username è già stato scelto.',
+        errorEn: 'This username has already been taken.',
+      }, 409);
+    }
     return json({
       ok: false,
       error: 'Registrazione non completata. Riprova più tardi.',
@@ -345,13 +325,7 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
-    await sendNewReaderRegistrationAdminEmail({
-      userId: user.id,
-      email: user.email,
-      username,
-      displayName,
-      createdAt: user.created_at,
-    });
+    await queueRegistrationNotification(user.id);
   } catch (error) {
     console.error('New reader registration admin notification failed:', error);
   }

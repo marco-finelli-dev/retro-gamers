@@ -16,7 +16,7 @@ export async function emailFixtures({ baseline = false } = {}) {
       b.onResolve({filter:/^(resend|\.\/server|\.\/newsletter)$/},()=>({path:'offline',namespace:'email-fixture'}));
       b.onLoad({filter:/.*/,namespace:'email-fixture'},()=>({contents:`
         export class Resend { emails={send:async payload=>{globalThis.__emailFixtures.push(payload);return {data:{id:'fixture'}};}}; }
-        export const supabaseAdmin={from:()=>({select:()=>({eq:()=>({eq:async()=>({data:[]})})}),insert:async()=>({})})};
+        export const supabaseAdmin={auth:{admin:{getUserById:async()=>({data:{user:{email_confirmed_at:'2026-01-01'}}})}},from:()=>({select:()=>({eq:()=>({eq:async()=>({data:[]})})}),insert:async()=>({})})};
         export async function logNewsletterDelivery() {}
       `}));
       if(baseline)b.onLoad({filter:/src\/lib\/(email-template|supabase\/.*-emails)\.ts$/},args=>({contents:execFileSync('git',['show',`HEAD:${args.path.slice(process.cwd().length+1)}`],{encoding:'utf8'}),loader:'ts'}));

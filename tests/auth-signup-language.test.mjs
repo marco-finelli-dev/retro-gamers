@@ -15,15 +15,15 @@ await build({
   bundle: true, platform: 'node', format: 'esm', logLevel: 'silent',
   define: { 'import.meta.env': JSON.stringify({ PUBLIC_SITE_URL: 'https://example.invalid/' }) },
   plugins: [{ name: 'offline-auth', setup(b) {
-    b.onResolve({ filter: /^\.\.\/\.\.\/\.\.\/lib\// }, () => ({ path: 'mocks', namespace: 'offline' }));
+    b.onResolve({ filter: /^\.\.\/\.\.\/\.\.\/lib\// }, args => args.path.endsWith('/supabase/captcha') ? undefined : ({ path: 'mocks', namespace: 'offline' }));
     b.onLoad({ filter: /.*/, namespace: 'offline' }, () => ({ contents: `
       export const logApiError = () => {};
       export const assignReaderBadgeToUser = async () => ({ok:true});
       export const createWelcomeAccountMessage = async () => {};
-      export const sendNewReaderRegistrationAdminEmail = async () => {};
+      export const queueRegistrationNotification = async () => {};
       export const supabasePublic = {auth:{signUp: async payload => {
         globalThis.__signupPayload = payload;
-        return {data:{user:{id:'fixture',email:payload.email,identities:[{}]}},error:null};
+        return {data:{user:{id:'fixture',email:payload.email,identities:[{}],user_metadata:payload.options.data}},error:null};
       }}};
       export const supabaseAdmin = {
         auth:{admin:{listUsers:async()=>({data:{users:[]},error:null})}},
@@ -48,9 +48,10 @@ try {
         body: JSON.stringify({ email:'reader@example.invalid', password:'offline-only-pass-42', username:'qa-reader', displayName:'QA Reader', badgeKey:'fixture', language }),
       }) });
       assert.equal(response.status, 200);
+      assert.match(globalThis.__signupPayload.options.data.registration_request_id,/^[0-9a-f-]{36}$/);
       assert.deepEqual(globalThis.__signupPayload.options, {
         emailRedirectTo:'https://example.invalid/account/confirmed/',
-        data:{language: language === 'en' ? 'en' : 'it'},
+        data:{language: language === 'en' ? 'en' : 'it',registration_request_id:globalThis.__signupPayload.options.data.registration_request_id},
       });
       assert.deepEqual(globalThis.__profilePayload, {
         user_id:'fixture', username:'qa-reader', display_name:'QA Reader', badge_key:'fixture', role:'user', status:'active',

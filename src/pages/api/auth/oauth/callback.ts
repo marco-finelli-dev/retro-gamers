@@ -1,3 +1,4 @@
+import { notifyConfirmedRegistration } from '../../../../lib/supabase/registration-notifications';
 import type { APIRoute } from 'astro';
 import {
   createSupabaseOAuthClient,
@@ -134,6 +135,8 @@ export const GET: APIRoute = async ({ cookies, url }) => {
     return redirectToLogin(url.origin, 'session');
   }
 
+  if (!user.email_confirmed_at) return redirectToLogin(url.origin, 'session');
+
   const profileResult = await ensureOAuthUserProfile(user);
 
   if (!profileResult.ok) {
@@ -145,6 +148,7 @@ export const GET: APIRoute = async ({ cookies, url }) => {
   }
 
   await touchUserActivity(user.id, 'auth-oauth-callback');
+  await notifyConfirmedRegistration(user.id);
 
   const setCookies = [
     deleteCookie(oauthCodeVerifierCookie, '/api/auth/oauth'),

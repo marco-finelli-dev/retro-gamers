@@ -1,0 +1,23 @@
+---
+import { authCaptchaSiteKey } from '../../lib/supabase/captcha';
+const { lang = 'it' } = Astro.props;
+const english = lang === 'en';
+---
+{authCaptchaSiteKey && (
+  <div class="auth-captcha" data-auth-captcha data-sitekey={authCaptchaSiteKey} data-language={english ? 'en' : 'it'}>
+    <div data-captcha-widget></div>
+    <p data-captcha-status role="status" aria-live="polite">{english ? 'Loading security check…' : 'Caricamento verifica di sicurezza…'}</p>
+    <button type="button" data-captcha-retry hidden>{english ? 'Retry security check' : 'Riprova verifica di sicurezza'}</button>
+    <noscript>{english ? 'Enable JavaScript to complete the security check.' : 'Abilita JavaScript per completare la verifica di sicurezza.'}</noscript>
+  </div>
+)}
+<style>
+  .auth-captcha [hidden] { display: none !important; }
+  .auth-captcha { min-width: 0; width: 100%; }
+  .auth-captcha p { font-size: .875rem; color: var(--rg-text-secondary); }
+</style>
+<script>
+  import { mountAuthCaptchas } from '../../lib/auth-captcha-client';
+  mountAuthCaptchas();
+  document.addEventListener('astro:page-load', mountAuthCaptchas);
+</script>
