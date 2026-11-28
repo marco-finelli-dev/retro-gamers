@@ -98,7 +98,10 @@ test('historical aliases: permanent direct localized redirect before legacy rout
 test('Vercel aliases precede broad legacy redirects; autodiscovery/footer use matching language',async()=>{
   const config=JSON.parse(await readFile('vercel.json','utf8'));
   const feeds=config.redirects.filter(r=>r.source.includes('feed'));
-  assert.ok(feeds.length>=4);assert.ok(feeds.every(r=>r.permanent&&r.destination.endsWith('/rss.xml')));
+  for (const source of ['/en/:path*/feed/', '/en/:path*/feed', '/:path*/feed/', '/:path*/feed']) {
+    assert.ok(feeds.some(r=>r.source===source), 'Edge redirect required even when Astro resolves an unknown URL to 404: '+source);
+  }
+  assert.ok(feeds.length>=6);assert.ok(feeds.every(r=>r.permanent&&r.destination.endsWith('/rss.xml')));
   assert.ok(config.redirects.indexOf(feeds[0])<config.redirects.findIndex(r=>r.source.startsWith('/category/')));
   const layout=await readFile('src/layouts/BaseLayout.astro','utf8');
   assert.equal((layout.match(/type="application\/rss\+xml"/g)||[]).length,1);
